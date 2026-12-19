@@ -1,0 +1,120 @@
+{
+ "owner": "SilverWolf-0607",
+ "repo": "Silver-wolf-hub",
+ "branch": "main",
+ "generated": "2026-12-19",
+ "items": [
+  {
+   "path": "apps/android/YSG像素风.apk",
+   "name": "YSG像素风",
+   "desc": "YSG 像素风",
+   "category": "android",
+   "size": 488409
+  },
+  {
+   "path": "apps/android/ka像素风.apk",
+   "name": "ka像素风",
+   "desc": "ka 像素风",
+   "category": "android",
+   "size": 25906908
+  },
+  {
+   "path": "apps/android/ka像素风共存版.apk",
+   "name": "ka像素风共存版",
+   "desc": "ka 像素风共存版",
+   "category": "android",
+   "size": 25934757
+  },
+  {
+   "path": "apps/android/像素风.apk",
+   "name": "像素风",
+   "desc": "像素风",
+   "category": "android",
+   "size": 18694759
+  },
+  {
+   "path": "apps/android/像素风共存版.apk",
+   "name": "像素风共存版",
+   "desc": "像素风共存版",
+   "category": "android",
+   "size": 18243659
+  },
+  {
+   "path": "apps/android/谷歌风.apk",
+   "name": "谷歌风",
+   "desc": "谷歌风",
+   "category": "android",
+   "size": 18074662
+  },
+  {
+   "path": "apps/android/霓虹云析-v1.3.1-neon_clone.apk",
+   "name": "霓虹云析-v1.3.1-neon_clone",
+   "desc": "版本 v1.3.1",
+   "category": "android",
+   "size": 7550163
+  },
+  {
+   "path": "apps/android/鹿谷社区.apk",
+   "name": "鹿谷社区",
+   "desc": "鹿谷社区",
+   "category": "android",
+   "size": 40979439
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/install.sh",
+   "name": "install.sh",
+   "desc": "一键安装脚本",
+   "category": "materials",
+   "size": 1948
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/local-assistant-0.2.0-src.tar.gz",
+   "name": "local-assistant-0.2.0-src.tar.gz",
+   "desc": "源码包",
+   "category": "materials",
+   "size": 26959
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/local-assistant-0.2.0-web-src.tar.gz",
+   "name": "local-assistant-0.2.0-web-src.tar.gz",
+   "desc": "网页版源码包",
+   "category": "materials",
+   "size": 26487
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/local-assistant-0.2.0-web.tgz",
+   "name": "local-assistant-0.2.0-web.tgz",
+   "desc": "dsh-go 网页版插件包",
+   "category": "materials",
+   "size": 21887
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/local-assistant-0.2.0.tgz",
+   "name": "local-assistant-0.2.0.tgz",
+   "desc": "dsh-go 手机版插件包（助理模式）",
+   "category": "materials",
+   "size": 21987
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/安装说明.md",
+   "name": "安装说明.md",
+   "desc": "手机版安装与使用说明",
+   "category": "materials",
+   "size": 4281
+  },
+  {
+   "path": "materials/dsh-go-plugin-local-assistant/网页版安装说明.md",
+   "name": "网页版安装说明.md",
+   "desc": "网页版安装与使用说明",
+   "category": "materials",
+   "size": 4065
+  },
+  {
+   "path": "apps/windows/DiskSpaceStudio-Setup-1.0.3.exe",
+   "name": "DiskSpaceStudio-Setup-1.0.3",
+   "desc": "安装程序 v1.0.3 · Windows",
+   "category": "windows",
+   "size": 6914227
+  }
+ ]
+}
