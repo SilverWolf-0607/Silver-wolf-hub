@@ -1,5 +1,7 @@
 # Silver-wolf-hub
 
+🌐 线上站点（应用商店式浏览）：https://silverwolf-0607.github.io/Silver-wolf-hub/
+
 资料与应用存储库。
 
 ## 目录结构
