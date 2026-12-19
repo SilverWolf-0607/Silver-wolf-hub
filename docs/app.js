@@ -26,7 +26,10 @@
   var reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
   var reduced = reduceMQ.matches;
 
-  var state = { items: [], cat: "all", query: "", sort: "name", installs: {}, active: null };
+  var installs = {};
+  try { installs = JSON.parse(localStorage.getItem("swhub.installs") || "{}") || {}; } catch (e) { installs = {}; }
+  var state = { items: [], cat: "all", query: "", sort: "name", installs: installs, active: null };
+  function saveInstalls() { try { localStorage.setItem("swhub.installs", JSON.stringify(state.installs)); } catch (e) {} }
 
   if (document.startViewTransition) document.documentElement.classList.add("has-vt");
 
@@ -153,7 +156,7 @@
         '<span class="card-desc">' + esc(it.desc || fallbackDesc(it)) + "</span>" +
       "</button>" +
       '<div class="card-foot">' +
-        '<span class="card-rating"><span aria-hidden="true">★</span> <b>' + m.rating.toFixed(1) + "</b></span>" +
+        '<span class="card-rating" aria-label="评分 ' + m.rating.toFixed(1) + '"><span aria-hidden="true">★</span> <b>' + m.rating.toFixed(1) + "</b></span>" +
         '<a class="btn-download" href="' + dlUrl(it.path) + '" target="_blank" rel="noopener" aria-label="下载 ' + esc(it.name) + '">' + DL_ICON + "下载</a>" +
       "</div>" +
     "</article>";
@@ -205,6 +208,8 @@
     }
     grid.style.display = arr.length ? "" : "none";
     if (empty) empty.hidden = arr.length > 0;
+    var sr = $("srStatus");
+    if (sr) sr.textContent = "已显示 " + arr.length + " 项内容";
   }
 
   /* ---------- data ---------- */
@@ -219,24 +224,37 @@
     });
   }
 
+  var TREE_CACHE = "swhub.tree.v1";
   function refreshFromApi() {
-    return fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/git/trees/" + BRANCH + "?recursive=1")
-      .then(function (r) { if (!r.ok) throw new Error("api " + r.status); return r.json(); })
-      .then(function (d) {
-        var old = {};
-        state.items.forEach(function (it) { old[it.path] = it; });
-        var fresh = [];
-        (d.tree || []).forEach(function (t) {
-          if (t.type !== "blob") return;
-          var cat = classify(t.path);
-          if (!cat) return;
-          var prev = old[t.path];
-          fresh.push(prev
-            ? { path: t.path, name: prev.name, desc: prev.desc, category: cat, size: t.size || 0 }
-            : { path: t.path, name: titleFor(t.path, cat), desc: "", category: cat, size: t.size || 0 });
+    var cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(TREE_CACHE) || "null"); } catch (e) { cached = null; }
+    var treeP;
+    if (cached && cached.t && Date.now() - cached.t < 600000 && cached.tree) {
+      treeP = Promise.resolve(cached.tree);
+    } else {
+      treeP = fetch("https://api.github.com/repos/" + OWNER + "/" + REPO + "/git/trees/" + BRANCH + "?recursive=1")
+        .then(function (r) { if (!r.ok) throw new Error("api " + r.status); return r.json(); })
+        .then(function (d) {
+          var slim = (d.tree || []).map(function (t) { return { type: t.type, path: t.path, size: t.size || 0 }; });
+          try { sessionStorage.setItem(TREE_CACHE, JSON.stringify({ t: Date.now(), tree: slim })); } catch (e) {}
+          return slim;
         });
-        return fresh;
+    }
+    return treeP.then(function (tree) {
+      var old = {};
+      state.items.forEach(function (it) { old[it.path] = it; });
+      var fresh = [];
+      tree.forEach(function (t) {
+        if (t.type !== "blob") return;
+        var cat = classify(t.path);
+        if (!cat) return;
+        var prev = old[t.path];
+        fresh.push(prev
+          ? { path: t.path, name: prev.name, desc: prev.desc, category: cat, size: t.size || 0 }
+          : { path: t.path, name: titleFor(t.path, cat), desc: "", category: cat, size: t.size || 0 });
       });
+      return fresh;
+    });
   }
 
   /* ---------- stats count-up ---------- */
@@ -289,19 +307,43 @@
     var steps = Array.prototype.slice.call(document.querySelectorAll(".story-step"));
     var slides = Array.prototype.slice.call(document.querySelectorAll(".story-slide"));
     var stage = document.querySelector(".story-stage");
-    if (!steps.length || !("IntersectionObserver" in window)) return;
+    var wrap = document.querySelector(".story-steps");
+    if (!steps.length) return;
+    var current = 0;
     function activate(step) {
+      if (!step) return;
       var s = parseInt(step.getAttribute("data-step"), 10);
+      if (s === current && step.classList.contains("is-active")) return;
+      current = s;
       steps.forEach(function (el) { el.classList.toggle("is-active", el === step); });
       slides.forEach(function (el) { el.classList.toggle("is-active", parseInt(el.getAttribute("data-step"), 10) === s); });
       if (stage) stage.setAttribute("data-step", String(s));
     }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) activate(en.target);
-      });
-    }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
-    steps.forEach(function (el) { io.observe(el); });
+    steps.forEach(function (el) { el.addEventListener("click", function () { activate(el); }); });
+
+    var mobileMQ = window.matchMedia("(max-width: 860px)");
+    if ("IntersectionObserver" in window && !mobileMQ.matches) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) activate(en.target); });
+      }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+      steps.forEach(function (el) { io.observe(el); });
+    }
+    if (wrap) {
+      var raf = null;
+      wrap.addEventListener("scroll", function () {
+        if (!mobileMQ.matches || raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = null;
+          var base = wrap.getBoundingClientRect().left;
+          var best = null, bestD = Infinity;
+          steps.forEach(function (el) {
+            var d = Math.abs(el.getBoundingClientRect().left - base);
+            if (d < bestD) { bestD = d; best = el; }
+          });
+          activate(best);
+        });
+      }, { passive: true });
+    }
   }
 
   /* ---------- scroll progress + appbar ---------- */
@@ -459,9 +501,16 @@
     animateNumber(el, target, 600, 1);
   }
 
-  function openDetail(it, trigger) {
+  function findItem(path) {
+    for (var i = 0; i < state.items.length; i++) if (state.items[i].path === path) return state.items[i];
+    return null;
+  }
+
+  function openDetail(it, trigger, opts) {
+    opts = opts || {};
     state.active = it;
-    lastTrigger = trigger || document.activeElement;
+    if (trigger) lastTrigger = trigger;
+    else if (!opts.fromHistory) lastTrigger = document.activeElement;
     fillDetail(it);
     $("dIcon").style.viewTransitionName = "app-icon";
     $("dTitle").style.viewTransitionName = "app-title";
@@ -477,23 +526,46 @@
       if (!dialog.open) dialog.showModal();
     }
 
-    if (document.startViewTransition && !reduced) {
+    if (document.startViewTransition && !reduced && !dialog.open) {
       document.startViewTransition(show);
     } else {
       show();
     }
+    if (!opts.fromHistory) {
+      try {
+        var url = new URL(window.location.href);
+        url.searchParams.set("app", it.path);
+        window.history.pushState({ app: it.path, fromList: true }, "", url.toString());
+      } catch (e) {}
+    }
     setupCarousel();
-    requestAnimationFrame(animateRating);
-    window.setTimeout(animateRating, 80);
+    window.setTimeout(animateRating, 60);
   }
 
-  function closeDetail() {
+  function closeDetail(opts) {
+    opts = opts || {};
     if (!dialog.open) return;
-    if (reduced) { dialog.close(); return; }
+    function finishClose() {
+      if (dialog.open) dialog.close();
+      if (opts.fromHistory) return;
+      var st = window.history.state;
+      if (st && st.app) {
+        if (st.fromList) {
+          window.history.back();
+        } else {
+          try {
+            var url = new URL(window.location.href);
+            url.searchParams.delete("app");
+            window.history.replaceState({}, "", url.toString());
+          } catch (e) {}
+        }
+      }
+    }
+    if (reduced) { finishClose(); return; }
     dialog.classList.add("closing");
     setTimeout(function () {
       dialog.classList.remove("closing");
-      dialog.close();
+      finishClose();
     }, 170);
   }
 
@@ -569,6 +641,7 @@
     var label = installBtn.querySelector(".install-label");
     function finish() {
       state.installs[it.path] = true;
+      saveInstalls();
       installBtn.dataset.state = "installed";
       installBtn.removeAttribute("aria-busy");
       installBtn.style.removeProperty("--p");
@@ -628,10 +701,49 @@
     });
   }
 
+  window.addEventListener("popstate", function (e) {
+    var path = e.state && e.state.app;
+    if (path) {
+      var it = findItem(path);
+      if (it) { openDetail(it, null, { fromHistory: true }); return; }
+    }
+    if (dialog.open) closeDetail({ fromHistory: true });
+  });
+
+  /* ---------- theme ---------- */
+  var THEME_KEY = "swhub.theme";
+  function applyTheme(mode) {
+    var root = document.documentElement;
+    var btn = $("themeToggle");
+    if (mode === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", mode);
+    if (btn) {
+      var cur = mode === "auto" ? "跟随系统" : (mode === "dark" ? "深色" : "浅色");
+      btn.setAttribute("aria-label", "切换主题（当前：" + cur + "）");
+      btn.setAttribute("title", "主题：" + cur);
+    }
+  }
+  function setupTheme() {
+    var saved = "auto";
+    try { saved = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) {}
+    if (["light", "dark", "auto"].indexOf(saved) < 0) saved = "auto";
+    applyTheme(saved);
+    var btn = $("themeToggle");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme") || "auto";
+      var next = cur === "auto" ? "light" : (cur === "light" ? "dark" : "auto");
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      applyTheme(next);
+      toast("主题：" + (next === "auto" ? "跟随系统" : next === "dark" ? "深色" : "浅色"));
+    });
+  }
+
   reduceMQ.addEventListener && reduceMQ.addEventListener("change", function (e) { reduced = e.matches; });
 
   /* ---------- boot ---------- */
   renderSkeleton();
+  setupTheme();
   setupReveal();
   setupStory();
   setupScroll();
@@ -653,6 +765,15 @@
       renderChips();
       render({ fresh: true });
       animateStats();
+      var deep = null;
+      try { deep = new URL(window.location.href).searchParams.get("app"); } catch (e) {}
+      if (deep) {
+        var dit = findItem(deep);
+        if (dit) {
+          try { window.history.replaceState({ app: dit.path }, "", window.location.href); } catch (e) {}
+          openDetail(dit, null, { fromHistory: true });
+        }
+      }
     }, wait);
   });
 })();
