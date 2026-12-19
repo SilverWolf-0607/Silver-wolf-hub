@@ -109,7 +109,7 @@
 
   /* ---------- skeleton ---------- */
   function renderSkeleton() {
-    if (!skeleton) return;
+    if (!grid) return;
     var html = "";
     for (var i = 0; i < 6; i++) {
       html += '<div class="skeleton-card">' +
@@ -118,8 +118,8 @@
         '<div class="sk sk-line"></div><div class="sk sk-line short"></div>' +
         '<div class="sk sk-btn"></div></div>';
     }
-    skeleton.innerHTML = html;
-    skeleton.hidden = false;
+    // 骨架屏直接画进网格容器：数据到达后 render() 会整体覆盖，不会留下独立节点
+    grid.innerHTML = html;
   }
 
   /* ---------- chips ---------- */
@@ -761,7 +761,7 @@
   }).then(function () {
     var wait = Math.max(0, 320 - (performance.now() - bootTime));
     setTimeout(function () {
-      if (skeleton) skeleton.hidden = true;
+      if (skeleton) { skeleton.hidden = true; if (skeleton.parentNode) skeleton.parentNode.removeChild(skeleton); }
       renderChips();
       render({ fresh: true });
       animateStats();
