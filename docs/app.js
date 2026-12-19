@@ -91,8 +91,81 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
   }
 
-  /* ---------- ripple ---------- */
+  /* ---------- sound (Web Audio 合成，无外部音频文件) ---------- */
+  var SOUND_KEY = "swhub.sound";
+  var soundOn = true;
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) {}
+  var audioCtx = null;
+
+  function audio() {
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, opts) {
+    var ctx = audio();
+    if (!ctx) return;
+    opts = opts || {};
+    var t0 = ctx.currentTime + (opts.delay || 0);
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = opts.type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (opts.to) osc.frequency.exponentialRampToValueAtTime(opts.to, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(opts.gain || 0.04, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+  var sfx = {
+    tap: function () { tone(720, 0.06, { gain: 0.025 }); },
+    chip: function () { tone(540, 0.09, { gain: 0.03, to: 760 }); },
+    open: function () { tone(440, 0.16, { gain: 0.03, to: 620 }); },
+    close: function () { tone(520, 0.12, { gain: 0.025, to: 340 }); },
+    success: function () {
+      tone(660, 0.12, { gain: 0.035 });
+      tone(880, 0.14, { gain: 0.035, delay: 0.09 });
+      tone(1320, 0.2, { gain: 0.025, delay: 0.18 });
+    },
+    download: function () { tone(600, 0.1, { gain: 0.028, to: 900 }); }
+  };
+
+  function setupSound() {
+    var btn = $("soundToggle");
+    if (!btn) return;
+    function paint() {
+      btn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+      btn.setAttribute("aria-label", soundOn ? "音效开启，点击关闭" : "音效关闭，点击开启");
+      btn.setAttribute("title", soundOn ? "音效：开" : "音效：关");
+    }
+    paint();
+    btn.addEventListener("click", function () {
+      soundOn = !soundOn;
+      try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (e) {}
+      paint();
+      if (soundOn) sfx.success();
+    });
+  }
+
+  /* ---------- ripple + sound feedback ---------- */
   document.addEventListener("pointerdown", function (e) {
+    var hit = e.target.closest ? e.target.closest(".chip, .btn-download, .card-open, .ghost-btn, .install, button, a") : null;
+    if (hit) {
+      if (hit.classList.contains("chip")) sfx.chip();
+      else if (hit.classList.contains("btn-download")) sfx.download();
+      else if (hit.classList.contains("card-open") || hit.classList.contains("detail-close") || hit.id === "soundToggle") { /* 由各自逻辑处理 */ }
+      else sfx.tap();
+    }
     if (reduced) return;
     var t = e.target.closest(".chip, .btn-download, .ghost-btn, .install, .card-open");
     if (!t) return;
@@ -531,6 +604,7 @@
     } else {
       show();
     }
+    sfx.open();
     if (!opts.fromHistory) {
       try {
         var url = new URL(window.location.href);
@@ -545,6 +619,7 @@
   function closeDetail(opts) {
     opts = opts || {};
     if (!dialog.open) return;
+    sfx.close();
     function finishClose() {
       if (dialog.open) dialog.close();
       if (opts.fromHistory) return;
@@ -642,6 +717,7 @@
     function finish() {
       state.installs[it.path] = true;
       saveInstalls();
+      sfx.success();
       installBtn.dataset.state = "installed";
       installBtn.removeAttribute("aria-busy");
       installBtn.style.removeProperty("--p");
@@ -744,6 +820,7 @@
   /* ---------- boot ---------- */
   renderSkeleton();
   setupTheme();
+  setupSound();
   setupReveal();
   setupStory();
   setupScroll();
