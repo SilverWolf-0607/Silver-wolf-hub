@@ -1,0 +1,14 @@
+{
+  "name": "银狼应用商店",
+  "short_name": "银狼商店",
+  "description": "Silver-wolf-hub 仓库里的安卓应用、电脑程序与插件资料",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F8FAFF",
+  "theme_color": "#1A73E8",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
