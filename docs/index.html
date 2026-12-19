@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<title>银狼应用商店 · Silver-wolf-hub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap head">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🐺</div>
+      <div>
+        <h1>银狼应用商店</h1>
+        <p class="sub">Silver-wolf-hub · 应用、电脑程序与资料</p>
+      </div>
+    </div>
+    <a class="repo-link" href="https://github.com/SilverWolf-0607/Silver-wolf-hub" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="searchbox">
+      <span class="search-ico" aria-hidden="true">🔍</span>
+      <input id="search" type="search" placeholder="搜索应用、程序、资料…" autocomplete="off">
+    </div>
+    <select id="sort" aria-label="排序">
+      <option value="name">按名称</option>
+      <option value="size">按大小</option>
+    </select>
+  </div>
+
+  <nav id="tabs" class="tabs" aria-label="分类"></nav>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" hidden>没有找到匹配的内容</div>
+  <p class="foot" id="foot"></p>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
